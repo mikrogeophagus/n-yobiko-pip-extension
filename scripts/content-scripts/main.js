@@ -16,17 +16,13 @@
     childList: true
   })
 
-  // MARK: - 映像レイヤーの取得と設定
+  // MARK: - 映像レイヤーの取得
 
   const sourceVideo = /** @type {HTMLVideoElement} */ (await waitForSelector('video'))
-  sourceVideo.classList.add('layer', 'layer--hidden')
-  sourceVideo.id = 'video-layer'
 
-  // MARK: - コメントレイヤーの取得と設定
+  // MARK: - コメントレイヤーの取得
 
   const sourceCanvas = /** @type {HTMLCanvasElement} */ (await waitForSelector('canvas'))
-  sourceCanvas.classList.add('layer', 'layer--hidden')
-  sourceCanvas.id = 'comment-layer'
 
   const { width, height } = sourceCanvas
 
@@ -41,9 +37,6 @@
 
     // 再生停止中にコメントの可視状態が変化した場合もフレームが更新されるようにする
     drawVideoFrame()
-
-    // 常にコメントレイヤーを非表示にする
-    sourceCanvas.classList.add('layer--hidden')
   }).observe(commentsVisibilityIcon, {
     attributes: true,
     attributeFilter: [ 'type' ]
@@ -51,18 +44,19 @@
 
   // MARK: - レイヤー合成用のキャンバス要素の作成と設定
 
-  const canvas = /** @type {HTMLCanvasElement} */ (html`<canvas width="${width}" height="${height}" id="composite-canvas"></canvas>`)
-  sourceCanvas.parentElement.insertBefore(canvas, sourceCanvas)
+  const canvas = /** @type {HTMLCanvasElement} */ (html`<canvas width="${width}" height="${height}"></canvas>`)
 
   const context = canvas.getContext('2d')
 
   // MARK: - 合成動画再生用の動画要素の作成と設定
 
-  const video = /** @type {HTMLVideoElement} */ (html`<video muted id="composite-video"></video>`)
-  sourceVideo.parentElement.insertBefore(video, sourceVideo)
+  const video = /** @type {HTMLVideoElement} */ (html`<video muted></video>`)
 
   video.srcObject = canvas.captureStream()
   video.play()
+
+  // PiP モードを開始できるように最初のフレームを描画しておく
+  drawVideoFrame()
 
   // MARK: - レイヤーの合成とアニメーションの処理
 
@@ -78,10 +72,10 @@
 
   /**
    * 運営コメントを描画する関数
-   * コメントが非表示の場合や PiP モードでない場合は描画しない
+   * コメントが非表示の場合は描画しない
    */
   function drawOfficialComment() {
-    if (officialComment && isCommentsVisible && document.pictureInPictureElement) {
+    if (officialComment && isCommentsVisible) {
       // 背景
       context.fillStyle = 'rgba(46, 46, 71, 0.7)'
       context.fillRect(0, height - 64, width, 64)
@@ -103,19 +97,35 @@
     drawOfficialComment()
   }
 
+  let isAnimating = false
+
   /**
    * 映像レイヤーとコメントレイヤーを合成してアニメーションを再生する関数
-   * 映像レイヤーが再生されていない場合は終了する
-  */
+   * PiP モードでない場合や映像レイヤーが再生されていない場合は終了する
+   */
   function animate() {
-    if (sourceVideo.paused || sourceVideo.ended) return
+    const isPictureInPicture = document.pictureInPictureElement === video
+    const isPlaying = !sourceVideo.paused && !sourceVideo.ended
+
+    isAnimating = isPictureInPicture && isPlaying
+    if (!isAnimating) return
+
     requestAnimationFrame(animate)
     drawVideoFrame()
   }
 
+  /**
+   * アニメーションを開始する関数
+   * すでに動いている場合は開始しない
+   */
+  function startAnimation() {
+    if (isAnimating) return
+    animate()
+  }
+
   // MARK: - 動画のイベントリスナーの設定
 
-  sourceVideo.addEventListener('play', () => animate())
+  sourceVideo.addEventListener('play', () => startAnimation())
 
   // PiP の対象が常に合成動画になるようにする
   sourceVideo.addEventListener('enterpictureinpicture', () => video.requestPictureInPicture())
@@ -123,9 +133,11 @@
   // 再生停止中にシーク操作をした場合もフレームが更新されるようにする
   sourceVideo.addEventListener('seeked', () => drawVideoFrame())
 
-  // 再生停止中に PiP モードを変更した場合もフレームが更新されるようにする
-  video.addEventListener('enterpictureinpicture', () => drawVideoFrame())
-  video.addEventListener('leavepictureinpicture', () => drawVideoFrame())
+  // 再生停止中に PiP モードを開始した場合もフレームが更新されるようにする
+  video.addEventListener('enterpictureinpicture', () => {
+    drawVideoFrame()
+    startAnimation()
+  })
 
   // MARK: - PiP モード切替ボタンの作成と設定
 

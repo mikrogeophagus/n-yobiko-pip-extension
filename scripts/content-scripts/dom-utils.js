@@ -64,7 +64,8 @@ function html(strings, ...values) {
     throw new Error('トップレベルの要素は 1 つまでとしてください')
   }
 
-  return template.content.firstElementChild
+  const element = template.content.firstElementChild
+  return element && document.importNode(element, true)
 }
 
 /**
