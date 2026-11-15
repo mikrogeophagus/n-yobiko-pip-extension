@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "target": "ESNext",
-    "checkJs": true
+    "checkJs": true,
+    "strict": false
   }
 }
