@@ -58,10 +58,11 @@
 
   // MARK: - 合成動画再生用の動画要素の作成と設定
 
-  const video = /** @type {HTMLVideoElement} */ (html`<video autoplay muted id="composite-video"></video>`)
+  const video = /** @type {HTMLVideoElement} */ (html`<video muted id="composite-video"></video>`)
   sourceVideo.parentElement.insertBefore(video, sourceVideo)
 
   video.srcObject = canvas.captureStream()
+  video.play()
 
   // MARK: - レイヤーの合成とアニメーションの処理
 
