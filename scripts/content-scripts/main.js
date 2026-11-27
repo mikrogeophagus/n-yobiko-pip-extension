@@ -36,7 +36,7 @@
     isCommentsVisible = commentsVisibilityIcon.getAttribute('type') === 'comment'
 
     // 再生停止中にコメントの可視状態が変化した場合もフレームが更新されるようにする
-    drawVideoFrame()
+    refreshVideoFrame()
   }).observe(commentsVisibilityIcon, {
     attributes: true,
     attributeFilter: [ 'type' ]
@@ -56,7 +56,7 @@
   video.play()
 
   // PiP モードを開始できるように最初のフレームを描画しておく
-  drawVideoFrame()
+  refreshVideoFrame()
 
   // MARK: - レイヤーの合成とアニメーションの処理
 
@@ -97,6 +97,37 @@
     drawOfficialComment()
   }
 
+  // pauseVideo() で合成動画を停止したかどうか
+  let isPausingVideo = false
+
+  /**
+   * 合成動画を停止する関数
+   * すでに停止している場合は何もしない
+   */
+  function pauseVideo() {
+    if (video.paused) return
+
+    isPausingVideo = true
+    video.pause()
+  }
+
+  /**
+   * 動画のフレームを更新する関数
+   * コメントレイヤーが描画された後に合成されるようにする
+   */
+  function refreshVideoFrame() {
+    requestAnimationFrame(() => {
+      drawVideoFrame()
+
+      if (sourceVideo.paused) {
+        video.play()
+        video.requestVideoFrameCallback(() => {
+          if (sourceVideo.paused) pauseVideo()
+        })
+      }
+    })
+  }
+
   let isAnimating = false
 
   /**
@@ -125,19 +156,63 @@
 
   // MARK: - 動画のイベントリスナーの設定
 
-  sourceVideo.addEventListener('play', () => startAnimation())
+  // 合成動画の再生状態を授業動画に合わせる
+  sourceVideo.addEventListener('play', () => {
+    video.play()
+    startAnimation()
+  })
+
+  // 流れるコメントが消えないように、フレームを更新せずに合成動画を停止する
+  sourceVideo.addEventListener('pause', () => pauseVideo())
+
+  // 再読み込みで授業動画が停止した場合も合成動画を停止する
+  sourceVideo.addEventListener('emptied', () => refreshVideoFrame())
+
+  // PiP ウィンドウを閉じて合成動画が停止した場合は授業動画も停止する
+  video.addEventListener('pause', () => {
+    if (!isPausingVideo) sourceVideo.pause()
+    isPausingVideo = false
+  })
 
   // PiP の対象が常に合成動画になるようにする
   sourceVideo.addEventListener('enterpictureinpicture', () => video.requestPictureInPicture())
 
   // 再生停止中にシーク操作をした場合もフレームが更新されるようにする
-  sourceVideo.addEventListener('seeked', () => drawVideoFrame())
+  sourceVideo.addEventListener('seeked', () => refreshVideoFrame())
 
   // 再生停止中に PiP モードを開始した場合もフレームが更新されるようにする
   video.addEventListener('enterpictureinpicture', () => {
-    drawVideoFrame()
+    refreshVideoFrame()
     startAnimation()
   })
+
+  // MARK: - メディアセッションの設定
+
+  /**
+   * 授業動画の再生状態と再生位置を PiP ウィンドウのコントロールに反映する関数
+   * アーカイブ授業の場合だけ操作を受け付ける
+   */
+  function updateMediaSession() {
+    const isArchive = Number.isFinite(sourceVideo.duration)
+
+    navigator.mediaSession.playbackState = sourceVideo.paused ? 'paused' : 'playing'
+    navigator.mediaSession.setPositionState(isArchive ? {
+      duration: sourceVideo.duration,
+      playbackRate: sourceVideo.playbackRate,
+      position: sourceVideo.currentTime
+    } : {})
+    navigator.mediaSession.setActionHandler('play', isArchive ? () => sourceVideo.play() : null)
+    navigator.mediaSession.setActionHandler('pause', isArchive ? () => sourceVideo.pause() : null)
+    navigator.mediaSession.setActionHandler('seekto', isArchive ? ({ seekTime }) => {
+      sourceVideo.currentTime = seekTime
+    } : null)
+  }
+
+  for (const type of [ 'play', 'pause', 'seeked', 'ratechange', 'durationchange' ]) {
+    sourceVideo.addEventListener(type, () => updateMediaSession())
+  }
+
+  updateMediaSession()
 
   // MARK: - PiP モード切替ボタンの作成と設定
 
