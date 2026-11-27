@@ -214,6 +214,26 @@
 
   updateMediaSession()
 
+  // MARK: - 音量の設定
+
+  /**
+   * 授業動画の音量とミュートを PiP ウィンドウのミュートボタンに反映する関数
+   */
+  function updateVolume() {
+    if (document.pictureInPictureElement === video) {
+      video.volume = sourceVideo.volume
+      video.muted = sourceVideo.muted
+    }
+  }
+
+  sourceVideo.addEventListener('volumechange', () => updateVolume())
+  video.addEventListener('enterpictureinpicture', () => updateVolume())
+
+  // PiP ウィンドウのミュートボタンで合成動画のミュートが切り替わった場合は授業動画も切り替える
+  video.addEventListener('volumechange', () => {
+    sourceVideo.muted = video.muted
+  })
+
   // MARK: - PiP モード切替ボタンの作成と設定
 
   const pipButtonContainer = html`<div class="pip-button-container"></div>`
