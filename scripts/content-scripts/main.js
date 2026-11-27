@@ -61,16 +61,6 @@
   // MARK: - レイヤーの合成とアニメーションの処理
 
   /**
-   * 映像レイヤーとコメントレイヤーを合成する関数
-   * コメントが非表示の場合はコメントレイヤーを合成しない
-   */
-  function compositeLayers() {
-    context.clearRect(0, 0, width, height)
-    context.drawImage(sourceVideo, 0, 0, width, height)
-    if (isCommentsVisible) context.drawImage(sourceCanvas, 0, 0, width, height)
-  }
-
-  /**
    * 運営コメントを描画する関数
    * コメントが非表示の場合は描画しない
    */
@@ -93,7 +83,9 @@
    * 動画のフレームを描画する関数
    */
   function drawVideoFrame() {
-    compositeLayers()
+    context.clearRect(0, 0, width, height)
+    context.drawImage(sourceVideo, 0, 0, width, height)
+    if (isCommentsVisible) context.drawImage(sourceCanvas, 0, 0, width, height)
     drawOfficialComment()
   }
 
