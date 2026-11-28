@@ -48,7 +48,7 @@
 
   const canvas = /** @type {HTMLCanvasElement} */ (html`<canvas width="${width}" height="${informationBarHeight + height}"></canvas>`)
 
-  const context = canvas.getContext('2d')
+  const context = canvas.getContext('2d', { alpha: false })
 
   // MARK: - 合成動画再生用の動画要素の作成と設定
 
