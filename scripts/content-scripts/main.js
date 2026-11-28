@@ -9,18 +9,6 @@
   const sourceCanvas = /** @type {HTMLCanvasElement} */ (await waitForSelector('canvas'))
   const commentsVisibilityIcon = await waitForSelector('i[type|="comment"]')
 
-  // MARK: - 運営コメントの取得と設定
-
-  // 表示中の運営コメントを保持する
-  let officialComment = informationBar.textContent.trim()
-
-  new MutationObserver(() => {
-    officialComment = informationBar.textContent.trim()
-  }).observe(informationBar, {
-    subtree: true,
-    childList: true
-  })
-
   // MARK: - コメント可視状態の取得と設定
 
   let isCommentsVisible = commentsVisibilityIcon.getAttribute('type') === 'comment'
@@ -62,6 +50,8 @@
     // インフォメーションバー
     context.fillStyle = '#333'
     context.fillRect(0, 0, width, informationBarHeight)
+
+    const officialComment = informationBar.textContent.trim()
 
     if (officialComment && isCommentsVisible) {
       // テキスト
