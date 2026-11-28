@@ -134,7 +134,7 @@
     isAnimating = isPictureInPicture && isPlaying
     if (!isAnimating) return
 
-    requestAnimationFrame(animate)
+    scheduler.postTask(() => requestAnimationFrame(animate))
     drawVideoFrame()
   }
 
