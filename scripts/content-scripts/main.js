@@ -30,11 +30,9 @@
   const informationBarHeight = 80
 
   const compositeCanvas = /** @type {HTMLCanvasElement} */ (html`<canvas width="${width}" height="${informationBarHeight + height}"></canvas>`)
-
   const context = compositeCanvas.getContext('2d', { alpha: false })
 
   const compositeVideo = /** @type {HTMLVideoElement} */ (html`<video muted></video>`)
-
   compositeVideo.srcObject = compositeCanvas.captureStream()
   compositeVideo.play()
 
