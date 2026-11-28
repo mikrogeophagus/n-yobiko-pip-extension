@@ -52,14 +52,11 @@
     context.fillRect(0, 0, width, informationBarHeight)
 
     const officialComment = informationBar.textContent.trim()
-
-    if (officialComment && isCommentsVisible) {
-      context.fillStyle = 'white'
-      context.textAlign = 'left'
-      context.textBaseline = 'middle'
-      context.font = 'bold 32px sans-serif'
-      context.fillText(officialComment, 24, informationBarHeight / 2)
-    }
+    context.fillStyle = 'white'
+    context.textAlign = 'left'
+    context.textBaseline = 'middle'
+    context.font = 'bold 32px sans-serif'
+    context.fillText(officialComment, 24, informationBarHeight / 2)
 
     // 映像
     context.drawImage(sourceVideo, 0, informationBarHeight, width, height)
