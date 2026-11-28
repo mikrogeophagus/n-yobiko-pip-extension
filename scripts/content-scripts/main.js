@@ -1,8 +1,13 @@
 (async () => {
   'use strict'
 
+  // MARK: - 動画プレイヤーの要素の取得
+
   const informationBar = await waitForSelector('[aria-label="動画プレイヤー"] > div:first-child')
   const controlBar = await waitForSelector(':has(> div > a > i[type|="comment"]):has(> div > a > i[type="theater-mode"])')
+  const sourceVideo = /** @type {HTMLVideoElement} */ (await waitForSelector('video'))
+  const sourceCanvas = /** @type {HTMLCanvasElement} */ (await waitForSelector('canvas'))
+  const commentsVisibilityIcon = await waitForSelector('i[type|="comment"]')
 
   // MARK: - 運営コメントの取得と設定
 
@@ -16,19 +21,8 @@
     childList: true
   })
 
-  // MARK: - 映像レイヤーの取得
+  // MARK: - コメント可視状態の取得と設定
 
-  const sourceVideo = /** @type {HTMLVideoElement} */ (await waitForSelector('video'))
-
-  // MARK: - コメントレイヤーの取得
-
-  const sourceCanvas = /** @type {HTMLCanvasElement} */ (await waitForSelector('canvas'))
-
-  const { width, height } = sourceCanvas
-
-  // MARK: - コメント可視状態アイコンの取得と設定
-
-  const commentsVisibilityIcon = await waitForSelector('i[type|="comment"]')
   let isCommentsVisible = commentsVisibilityIcon.getAttribute('type') === 'comment'
 
   // コメント可視状態アイコンを監視する
@@ -42,15 +36,14 @@
     attributeFilter: [ 'type' ]
   })
 
-  // MARK: - レイヤー合成用のキャンバス要素の作成と設定
+  // MARK: - 合成動画の作成と設定
 
+  const { width, height } = sourceCanvas
   const informationBarHeight = 80
 
   const canvas = /** @type {HTMLCanvasElement} */ (html`<canvas width="${width}" height="${informationBarHeight + height}"></canvas>`)
 
   const context = canvas.getContext('2d', { alpha: false })
-
-  // MARK: - 合成動画再生用の動画要素の作成と設定
 
   const video = /** @type {HTMLVideoElement} */ (html`<video muted></video>`)
 
