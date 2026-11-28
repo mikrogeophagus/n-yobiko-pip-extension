@@ -29,14 +29,14 @@
   const { width, height } = sourceCanvas
   const informationBarHeight = 80
 
-  const canvas = /** @type {HTMLCanvasElement} */ (html`<canvas width="${width}" height="${informationBarHeight + height}"></canvas>`)
+  const compositeCanvas = /** @type {HTMLCanvasElement} */ (html`<canvas width="${width}" height="${informationBarHeight + height}"></canvas>`)
 
-  const context = canvas.getContext('2d', { alpha: false })
+  const context = compositeCanvas.getContext('2d', { alpha: false })
 
-  const video = /** @type {HTMLVideoElement} */ (html`<video muted></video>`)
+  const compositeVideo = /** @type {HTMLVideoElement} */ (html`<video muted></video>`)
 
-  video.srcObject = canvas.captureStream()
-  video.play()
+  compositeVideo.srcObject = compositeCanvas.captureStream()
+  compositeVideo.play()
 
   // PiP モードを開始できるように最初のフレームを描画しておく
   refreshVideoFrame()
@@ -67,7 +67,7 @@
    * 動画のフレームを描画する関数
    */
   function drawVideoFrame() {
-    context.clearRect(0, 0, canvas.width, canvas.height)
+    context.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height)
     context.drawImage(sourceVideo, 0, informationBarHeight, width, height)
     if (isCommentsVisible) context.drawImage(sourceCanvas, 0, informationBarHeight, width, height)
     drawOfficialComment()
@@ -81,10 +81,10 @@
    * すでに停止している場合は何もしない
    */
   function pauseVideo() {
-    if (video.paused) return
+    if (compositeVideo.paused) return
 
     isPausingVideo = true
-    video.pause()
+    compositeVideo.pause()
   }
 
   /**
@@ -96,8 +96,8 @@
       drawVideoFrame()
 
       if (sourceVideo.paused) {
-        video.play()
-        video.requestVideoFrameCallback(() => {
+        compositeVideo.play()
+        compositeVideo.requestVideoFrameCallback(() => {
           if (sourceVideo.paused) pauseVideo()
         })
       }
@@ -111,7 +111,7 @@
    * PiP モードでない場合や映像レイヤーが再生されていない場合は終了する
    */
   function animate() {
-    const isPictureInPicture = document.pictureInPictureElement === video
+    const isPictureInPicture = document.pictureInPictureElement === compositeVideo
     const isPlaying = !sourceVideo.paused && !sourceVideo.ended
 
     isAnimating = isPictureInPicture && isPlaying
@@ -134,7 +134,7 @@
 
   // 合成動画の再生状態を授業動画に合わせる
   sourceVideo.addEventListener('play', () => {
-    video.play()
+    compositeVideo.play()
     startAnimation()
   })
 
@@ -145,19 +145,19 @@
   sourceVideo.addEventListener('emptied', () => refreshVideoFrame())
 
   // PiP ウィンドウを閉じて合成動画が停止した場合は授業動画も停止する
-  video.addEventListener('pause', () => {
+  compositeVideo.addEventListener('pause', () => {
     if (!isPausingVideo) sourceVideo.pause()
     isPausingVideo = false
   })
 
   // PiP の対象が常に合成動画になるようにする
-  sourceVideo.addEventListener('enterpictureinpicture', () => video.requestPictureInPicture())
+  sourceVideo.addEventListener('enterpictureinpicture', () => compositeVideo.requestPictureInPicture())
 
   // 再生停止中にシーク操作をした場合もフレームが更新されるようにする
   sourceVideo.addEventListener('seeked', () => refreshVideoFrame())
 
   // 再生停止中に PiP モードを開始した場合もフレームが更新されるようにする
-  video.addEventListener('enterpictureinpicture', () => {
+  compositeVideo.addEventListener('enterpictureinpicture', () => {
     refreshVideoFrame()
     startAnimation()
   })
@@ -196,18 +196,18 @@
    * 授業動画の音量とミュートを PiP ウィンドウのミュートボタンに反映する関数
    */
   function updateVolume() {
-    if (document.pictureInPictureElement === video) {
-      video.volume = sourceVideo.volume
-      video.muted = sourceVideo.muted
+    if (document.pictureInPictureElement === compositeVideo) {
+      compositeVideo.volume = sourceVideo.volume
+      compositeVideo.muted = sourceVideo.muted
     }
   }
 
   sourceVideo.addEventListener('volumechange', () => updateVolume())
-  video.addEventListener('enterpictureinpicture', () => updateVolume())
+  compositeVideo.addEventListener('enterpictureinpicture', () => updateVolume())
 
   // PiP ウィンドウのミュートボタンで合成動画のミュートが切り替わった場合は授業動画も切り替える
-  video.addEventListener('volumechange', () => {
-    sourceVideo.muted = video.muted
+  compositeVideo.addEventListener('volumechange', () => {
+    sourceVideo.muted = compositeVideo.muted
   })
 
   // MARK: - PiP モード切替ボタンの作成と設定
@@ -226,7 +226,7 @@
   togglePipButton.addEventListener('click', () => {
     document.pictureInPictureElement
       ? document.exitPictureInPicture()
-      : video.requestPictureInPicture()
+      : compositeVideo.requestPictureInPicture()
   })
 
   pipButtonContainer.appendChild(togglePipButton)
