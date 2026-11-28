@@ -42,9 +42,11 @@
   // MARK: - レイヤーの合成とアニメーションの処理
 
   /**
-   * 運営コメントを描画する関数
+   * 動画のフレームを描画する関数
    */
-  function drawOfficialComment() {
+  function drawVideoFrame() {
+    context.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height)
+
     // インフォメーションバー
     context.fillStyle = '#333'
     context.fillRect(0, 0, width, informationBarHeight)
@@ -52,23 +54,16 @@
     const officialComment = informationBar.textContent.trim()
 
     if (officialComment && isCommentsVisible) {
-      // テキスト
       context.fillStyle = 'white'
       context.textAlign = 'left'
       context.textBaseline = 'middle'
       context.font = 'bold 32px sans-serif'
       context.fillText(officialComment, 24, informationBarHeight / 2)
     }
-  }
 
-  /**
-   * 動画のフレームを描画する関数
-   */
-  function drawVideoFrame() {
-    context.clearRect(0, 0, compositeCanvas.width, compositeCanvas.height)
+    // 映像
     context.drawImage(sourceVideo, 0, informationBarHeight, width, height)
     if (isCommentsVisible) context.drawImage(sourceCanvas, 0, informationBarHeight, width, height)
-    drawOfficialComment()
   }
 
   // pauseVideo() で合成動画を停止したかどうか
