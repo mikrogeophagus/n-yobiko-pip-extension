@@ -44,7 +44,9 @@
 
   // MARK: - レイヤー合成用のキャンバス要素の作成と設定
 
-  const canvas = /** @type {HTMLCanvasElement} */ (html`<canvas width="${width}" height="${height}"></canvas>`)
+  const informationBarHeight = 80
+
+  const canvas = /** @type {HTMLCanvasElement} */ (html`<canvas width="${width}" height="${informationBarHeight + height}"></canvas>`)
 
   const context = canvas.getContext('2d')
 
@@ -62,20 +64,19 @@
 
   /**
    * 運営コメントを描画する関数
-   * コメントが非表示の場合は描画しない
    */
   function drawOfficialComment() {
-    if (officialComment && isCommentsVisible) {
-      // 背景
-      context.fillStyle = 'rgba(46, 46, 71, 0.7)'
-      context.fillRect(0, height - 64, width, 64)
+    // インフォメーションバー
+    context.fillStyle = '#333'
+    context.fillRect(0, 0, width, informationBarHeight)
 
+    if (officialComment && isCommentsVisible) {
       // テキスト
       context.fillStyle = 'white'
-      context.textAlign = 'center'
+      context.textAlign = 'left'
       context.textBaseline = 'middle'
       context.font = 'bold 32px sans-serif'
-      context.fillText(officialComment, width / 2, height - 32)
+      context.fillText(officialComment, 24, informationBarHeight / 2)
     }
   }
 
@@ -83,9 +84,9 @@
    * 動画のフレームを描画する関数
    */
   function drawVideoFrame() {
-    context.clearRect(0, 0, width, height)
-    context.drawImage(sourceVideo, 0, 0, width, height)
-    if (isCommentsVisible) context.drawImage(sourceCanvas, 0, 0, width, height)
+    context.clearRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(sourceVideo, 0, informationBarHeight, width, height)
+    if (isCommentsVisible) context.drawImage(sourceCanvas, 0, informationBarHeight, width, height)
     drawOfficialComment()
   }
 
