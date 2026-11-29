@@ -117,7 +117,9 @@
    */
   function startAnimation() {
     if (isAnimating) return
-    animate()
+
+    isAnimating = true
+    scheduler.postTask(() => requestAnimationFrame(animate))
   }
 
   // MARK: - 動画のイベントリスナーの設定
