@@ -11,37 +11,30 @@
  * @param {AbortSignal} [options.signal] - 中止シグナル（デフォルトでは 30 秒後にタイムアウトする）
  * @returns {Promise<Element>} - CSS セレクターに一致する HTML 要素で解決するプロミス
  */
-function waitForSelector(selector, { signal = AbortSignal.timeout(30000) } = {}) {
-  return new Promise((resolve, reject) => {
-    // すでに操作が中止されているかチェック
-    if (signal.aborted) return reject(signal.reason)
+async function waitForSelector(selector, { signal = AbortSignal.timeout(30000) } = {}) {
+  // すでに操作が中止されているかチェック
+  signal.throwIfAborted()
 
-    // すでに要素が存在するかチェック
-    const element = document.querySelector(selector)
-    if (element) return resolve(element)
+  // すでに要素が存在するかチェック
+  const element = document.querySelector(selector)
+  if (element) return element
 
-    const cleanUp = () => {
-      observer.disconnect()
-      signal.removeEventListener('abort', onAbort)
-    }
+  const { promise, resolve, reject } = Promise.withResolvers()
+  using disposer = new DisposableStack()
 
-    const onAbort = () => {
-      cleanUp()
-      reject(signal.reason)
-    }
-
-    const observer = new MutationObserver(() => {
+  const observer = disposer.adopt(
+    new MutationObserver(() => {
       const element = document.querySelector(selector)
+      if (element) resolve(element)
+    }),
+    (observer) => observer.disconnect()
+  )
+  observer.observe(document, { childList: true, subtree: true })
 
-      if (element) {
-        cleanUp()
-        resolve(element)
-      }
-    })
+  const controller = disposer.adopt(new AbortController(), (controller) => controller.abort())
+  signal.addEventListener('abort', () => reject(signal.reason), { signal: controller.signal })
 
-    observer.observe(document, { childList: true, subtree: true })
-    signal.addEventListener('abort', onAbort)
-  })
+  return await promise
 }
 
 /**
