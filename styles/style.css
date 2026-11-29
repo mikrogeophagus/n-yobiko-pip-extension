@@ -10,7 +10,7 @@
 .pip-button:hover,
 .pip-button:active {
   text-decoration: none;
-  color: #4f73e3;
+  color: rgb(0, 119, 211);
   cursor: pointer;
 }
 
