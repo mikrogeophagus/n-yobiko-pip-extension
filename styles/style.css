@@ -5,13 +5,13 @@
 .pip-button {
   color: rgba(255, 255, 255, 0.8);
   cursor: pointer;
-}
 
-.pip-button:hover,
-.pip-button:active {
-  text-decoration: none;
-  color: rgb(0, 119, 211);
-  cursor: pointer;
+  &:hover,
+  &:active {
+    text-decoration: none;
+    color: rgb(0, 119, 211);
+    cursor: pointer;
+  }
 }
 
 /* Bootstrap Icons */
